@@ -89,7 +89,7 @@ namespace Config {
     struct TrackingParams {
         static constexpr float STOP_DISTANCE_CM     = 15.0f; // 跟車目標距離門檻 (小於此值時往相對方向退開)
         static constexpr float TARGET_DISTANCE_CM   = 15.0f; // 理想跟隨距離
-        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (15~17 cm 內停止避免抖動)
+        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (x~17 cm 內停止避免抖動)
         static constexpr float MAX_TRACK_DISTANCE_CM = 150.0f; // 超出此距離視為丟失目標
         static constexpr float CLOSE_RETREAT_SPEED_RATIO = 0.5f; // 目標過近時退開的速度比例
     };
