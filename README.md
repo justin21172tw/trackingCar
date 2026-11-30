@@ -204,7 +204,7 @@ Minimum trigger interval: 60 ms | Motor: TARGET FOLLOWING ENABLED | Wall filteri
 1. 在 Chromium 系瀏覽器（例如 Chrome 或 Edge）開啟終端機，從專案根目錄執行：
 
    ```sh
-   python -m http.server 8000 --directory web
+   py -m http.server 8000 --directory web
    ```
 
 2. 瀏覽 `http://localhost:8000`。未連接車輛時，介面顯示「No vehicle connected」，感測器讀值、圖表及掃描統計維持無資料；不會生成或顯示模擬值。直接開啟 `file://` 頁面不保證能使用 Web Serial；Web Serial 需要支援的瀏覽器及安全來源（localhost 或 HTTPS）。
