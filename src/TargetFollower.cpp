@@ -12,7 +12,7 @@ constexpr float ALIGN_THRESHOLD_DEG = 40.0f;
 constexpr float MAX_DRIVE_TURN_ANGLE_DEG = 100.0f;
 constexpr float TURN_ANGLE_GAIN = 1.38f;
 constexpr float MIN_INNER_WHEEL_RATIO = 0.42f;
-constexpr uint8_t SPIN_SPEED = Config::MotorParams::RATED_MAX_SPEED;
+constexpr uint8_t SPIN_SPEED = Config::MotorParams::RATED_MAX_SPEED / 1.75f;
 constexpr uint8_t DIAGONAL_OUTER_SPEED = Config::MotorParams::MAX_SPEED;
 constexpr uint8_t STRAIGHT_SPEED = static_cast<uint8_t>(
     (Config::MotorParams::DEFAULT_SPEED < Config::MotorParams::RATED_MAX_SPEED
@@ -20,7 +20,7 @@ constexpr uint8_t STRAIGHT_SPEED = static_cast<uint8_t>(
          : Config::MotorParams::RATED_MAX_SPEED) /
     1.25f
 );
-constexpr uint32_t DRIVE_PULSE_MS = 300;
+constexpr uint32_t DRIVE_PULSE_MS = 500;
 
 float computeTurnRatio(float angleOffsetDeg) {
     const float effectiveAngle = angleOffsetDeg * TURN_ANGLE_GAIN;
