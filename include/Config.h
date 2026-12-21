@@ -94,7 +94,8 @@ namespace Config {
         static constexpr float TARGET_DISTANCE_CM   = 10.0f; // 理想跟隨距離
         static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (10~12 cm 內停止避免抖動)
         static constexpr float MAX_TRACK_DISTANCE_CM = 150.0f; // 超出此距離視為丟失目標
-        static constexpr float REVERSE_SPEED_RATIO = 2.0f / 3.0f; // 倒退速度相對於前進速度的比例
+        static constexpr float REVERSE_SPEED_RATIO = 3.0f / 4.0f; // 倒退速度相對於前進速度的比例
+        static constexpr uint32_t NO_TARGET_SEARCH_DELAY_MS = 2000;
     };
 
     // 序列埠鮑率

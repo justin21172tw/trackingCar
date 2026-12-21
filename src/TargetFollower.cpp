@@ -39,6 +39,8 @@ TargetFollower::TargetFollower(MotorController& motor)
     : _motor(motor),
       _pulseStartMs(0),
       _pulseDurationMs(0),
+      _noTargetStartMs(0),
+      _noTargetTimerActive(false),
       _pulseActive(false) {
 }
 
@@ -52,11 +54,25 @@ TargetFollower::State TargetFollower::update(
     const TargetSelector::Target& target
 ) {
     if (!target.found) {
-        _motor.stop();
-        _pulseActive = false;
-        return State::NoTarget;
+        const uint32_t now = millis();
+        if (!_noTargetTimerActive) {
+            _noTargetStartMs = now;
+            _noTargetTimerActive = true;
+        }
+
+        if (now - _noTargetStartMs <
+            Config::TrackingParams::NO_TARGET_SEARCH_DELAY_MS) {
+            _motor.stop();
+            _pulseActive = false;
+            return State::NoTarget;
+        }
+
+        _motor.spinRight(SPIN_SPEED);
+        startPulse(DRIVE_PULSE_MS);
+        return State::Turning;
     }
 
+    _noTargetTimerActive = false;
     const float angleMagnitude = fabsf(target.directionDeg);
 
     // ── 決定以車頭或車尾朝向目標 ────────────────────────────────────

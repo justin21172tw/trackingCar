@@ -25,5 +25,7 @@ private:
     MotorController& _motor;
     uint32_t _pulseStartMs;
     uint32_t _pulseDurationMs;
+    uint32_t _noTargetStartMs;
+    bool _noTargetTimerActive;
     bool _pulseActive;
 };
