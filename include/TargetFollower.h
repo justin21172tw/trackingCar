@@ -20,7 +20,10 @@ public:
     static const char* stateName(State state);
 
 private:
+    void startPulse(uint32_t durationMs);
+
     MotorController& _motor;
     uint32_t _pulseStartMs;
+    uint32_t _pulseDurationMs;
     bool _pulseActive;
 };

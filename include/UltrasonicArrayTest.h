@@ -26,8 +26,9 @@ inline void printStartupStatus(const UltrasonicArray& array) {
     Serial.println("============================================================");
     Serial.println("ULTRASONIC TARGET FOLLOWER: READY");
     Serial.printf(
-        "Sensors: %u | Poll order: F -> FL -> FR -> LE -> RI -> R -> RL -> RR\n",
-        static_cast<unsigned>(array.getSensorCount())
+        "Sensors (total): %u | Active sensors: %u | Poll order: F -> FL -> FR\n",
+        static_cast<unsigned>(array.getSensorCount()),
+        static_cast<unsigned>(Config::UltrasonicArrayPins::ACTIVE_SENSOR_COUNT)
     );
     Serial.printf(
         "MCP23017: I2C 0x%02X | SDA: GPIO %d | SCL: GPIO %d\n",
@@ -59,13 +60,15 @@ inline void runPollingCycle(
     ];
 
     Serial.printf(
-        "\n--- Scan #%lu started at %lu ms | Order: F -> FL -> FR -> LE -> RI -> R -> RL -> RR ---\n",
+        "\n--- Scan #%lu started at %lu ms | Order: F -> FL -> FR ---\n",
         static_cast<unsigned long>(scanNumber),
         static_cast<unsigned long>(scanStartMs)
     );
 
+    const uint8_t activeSensors = Config::UltrasonicArrayPins::ACTIVE_SENSOR_COUNT;
+
     for (uint8_t sensorIndex = 0;
-         sensorIndex < array.getSensorCount();
+         sensorIndex < activeSensors;
          ++sensorIndex) {
         targetFollower.maintainPulse();
 
@@ -77,7 +80,7 @@ inline void runPollingCycle(
         Serial.printf(
             "[%u/%u] %s: Measuring...\n",
             static_cast<unsigned>(sensorIndex + 1),
-            static_cast<unsigned>(array.getSensorCount()),
+            static_cast<unsigned>(activeSensors),
             direction
         );
 
@@ -89,7 +92,7 @@ inline void runPollingCycle(
             Serial.printf(
                 "[%u/%u] %s | Trig: MCP23017 GPA%u (pin %u) | Echo: ESP32 GPIO %u | Status: VALID | Distance: %.1f cm\n",
                 static_cast<unsigned>(sensorIndex + 1),
-                static_cast<unsigned>(array.getSensorCount()),
+                static_cast<unsigned>(activeSensors),
                 direction,
                 static_cast<unsigned>(trigPin),
                 static_cast<unsigned>(trigPin),
@@ -100,7 +103,7 @@ inline void runPollingCycle(
             Serial.printf(
                 "[%u/%u] %s | Trig: MCP23017 GPA%u (pin %u) | Echo: ESP32 GPIO %u | Status: NO VALID READING | Reason: timeout or out of range\n",
                 static_cast<unsigned>(sensorIndex + 1),
-                static_cast<unsigned>(array.getSensorCount()),
+                static_cast<unsigned>(activeSensors),
                 direction,
                 static_cast<unsigned>(trigPin),
                 static_cast<unsigned>(trigPin),
@@ -141,16 +144,16 @@ inline void runPollingCycle(
 
     const uint32_t scanDurationMs = millis() - scanStartMs;
     const TargetSelector::Target target =
-        targetSelector.update(telemetrySensors, array.getSensorCount());
+        targetSelector.update(telemetrySensors, activeSensors);
     const TargetFollower::State followerState = targetFollower.update(target);
 
     Serial.printf(
         "--- Scan #%lu complete | Valid: %u/%u | No valid reading: %u/%u | Duration: %lu ms | Follow state: %s | Wall filtering: PAUSED",
         static_cast<unsigned long>(scanNumber),
         static_cast<unsigned>(validCount),
-        static_cast<unsigned>(array.getSensorCount()),
-        static_cast<unsigned>(array.getSensorCount() - validCount),
-        static_cast<unsigned>(array.getSensorCount()),
+        static_cast<unsigned>(activeSensors),
+        static_cast<unsigned>(activeSensors - validCount),
+        static_cast<unsigned>(activeSensors),
         static_cast<unsigned long>(scanDurationMs),
         TargetFollower::stateName(followerState)
     );
@@ -176,7 +179,7 @@ inline void runPollingCycle(
             target.directionDeg,
             target.distanceCm
         },
-        array.getSensorCount(),
+        activeSensors,
         telemetrySensors
     };
     StandardizedTelemetry::writeLine(Serial, telemetryScan);

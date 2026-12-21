@@ -12,15 +12,18 @@ constexpr float ALIGN_THRESHOLD_DEG = 40.0f;
 constexpr float MAX_DRIVE_TURN_ANGLE_DEG = 100.0f;
 constexpr float TURN_ANGLE_GAIN = 1.38f;
 constexpr float MIN_INNER_WHEEL_RATIO = 0.42f;
-constexpr uint8_t SPIN_SPEED = Config::MotorParams::RATED_MAX_SPEED / 1.75f;
-constexpr uint8_t DIAGONAL_OUTER_SPEED = Config::MotorParams::MAX_SPEED;
-constexpr uint8_t STRAIGHT_SPEED = static_cast<uint8_t>(
-    (Config::MotorParams::DEFAULT_SPEED < Config::MotorParams::RATED_MAX_SPEED
-         ? Config::MotorParams::DEFAULT_SPEED
-         : Config::MotorParams::RATED_MAX_SPEED) /
-    1.25f
+constexpr uint8_t SPIN_SPEED = static_cast<uint8_t>(
+    Config::MotorParams::RATED_MAX_SPEED * 0.7f
 );
-constexpr uint32_t DRIVE_PULSE_MS = 500;
+constexpr uint8_t FORWARD_STRAIGHT_SPEED = static_cast<uint8_t>(
+    Config::MotorParams::MAX_SPEED * 0.8f
+);
+constexpr uint8_t DIAGONAL_OUTER_SPEED = FORWARD_STRAIGHT_SPEED;
+constexpr uint8_t REVERSE_SPEED = static_cast<uint8_t>(
+    FORWARD_STRAIGHT_SPEED * Config::TrackingParams::REVERSE_SPEED_RATIO
+);
+constexpr uint32_t DRIVE_PULSE_MS = 233;
+constexpr uint32_t FORWARD_PULSE_MS = 175;
 
 float computeTurnRatio(float angleOffsetDeg) {
     const float effectiveAngle = angleOffsetDeg * TURN_ANGLE_GAIN;
@@ -35,7 +38,14 @@ float computeTurnRatio(float angleOffsetDeg) {
 TargetFollower::TargetFollower(MotorController& motor)
     : _motor(motor),
       _pulseStartMs(0),
+      _pulseDurationMs(0),
       _pulseActive(false) {
+}
+
+void TargetFollower::startPulse(uint32_t durationMs) {
+    _pulseStartMs = millis();
+    _pulseDurationMs = durationMs;
+    _pulseActive = true;
 }
 
 TargetFollower::State TargetFollower::update(
@@ -70,17 +80,14 @@ TargetFollower::State TargetFollower::update(
         if (alignError >= ALIGN_THRESHOLD_DEG) {
             // 未對正：旋轉對正優先，避免以斜角衝撞
             spinRight ? _motor.spinRight(SPIN_SPEED) : _motor.spinLeft(SPIN_SPEED);
-            _pulseStartMs = millis();
-            _pulseActive = true;
+            startPulse(DRIVE_PULSE_MS);
             return State::Turning;
         }
         // 已對正且過近：沿對正軸退開
-        const uint8_t retreatSpeed = static_cast<uint8_t>(
-            STRAIGHT_SPEED * Config::TrackingParams::CLOSE_RETREAT_SPEED_RATIO
-        );
-        useRear ? _motor.forward(retreatSpeed) : _motor.backward(retreatSpeed);
-        _pulseStartMs = millis();
-        _pulseActive = true;
+        useRear
+            ? _motor.forward(REVERSE_SPEED)
+            : _motor.backward(REVERSE_SPEED);
+        startPulse(DRIVE_PULSE_MS);
         return State::Following;
     }
 
@@ -97,8 +104,7 @@ TargetFollower::State TargetFollower::update(
     if (alignError >= ALIGN_THRESHOLD_DEG) {
         // 偏差過大：原地旋轉對正
         spinRight ? _motor.spinRight(SPIN_SPEED) : _motor.spinLeft(SPIN_SPEED);
-        _pulseStartMs = millis();
-        _pulseActive = true;
+        startPulse(DRIVE_PULSE_MS);
         return State::Turning;
     }
 
@@ -107,11 +113,11 @@ TargetFollower::State TargetFollower::update(
     if (useRear) {
         // 車尾朝目標 → 後退（依目標在左/右微調差速保持對正）
         if (target.directionDeg > 0.0f) {
-            _motor.backwardRight(DIAGONAL_OUTER_SPEED, turnRatio);
+            _motor.backwardRight(REVERSE_SPEED, turnRatio);
         } else if (target.directionDeg < 0.0f) {
-            _motor.backwardLeft(DIAGONAL_OUTER_SPEED, turnRatio);
+            _motor.backwardLeft(REVERSE_SPEED, turnRatio);
         } else {
-            _motor.backward(STRAIGHT_SPEED);
+            _motor.backward(REVERSE_SPEED);
         }
     } else {
         // 車頭朝目標 → 前進（依目標在左/右微調差速保持對正）
@@ -120,16 +126,16 @@ TargetFollower::State TargetFollower::update(
         } else if (target.directionDeg < 0.0f) {
             _motor.turnLeft(DIAGONAL_OUTER_SPEED, turnRatio);
         } else {
-            _motor.forward(STRAIGHT_SPEED);
+            _motor.forward(FORWARD_STRAIGHT_SPEED);
         }
     }
-    _pulseStartMs = millis();
-    _pulseActive = true;
+    startPulse(useRear ? DRIVE_PULSE_MS : FORWARD_PULSE_MS);
     return State::Following;
 }
 
 void TargetFollower::maintainPulse() {
-    if (_pulseActive && (millis() - _pulseStartMs >= DRIVE_PULSE_MS)) {
+    if (_pulseActive &&
+        (millis() - _pulseStartMs >= _pulseDurationMs)) {
         _motor.stop();
         _pulseActive = false;
     }

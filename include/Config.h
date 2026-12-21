@@ -30,13 +30,13 @@ namespace Config {
 
     // 馬達運作參數
     struct MotorParams {
-        static constexpr float MOTOR_RATED_VOLTAGE_V = 6.0f;
-        static constexpr float MOTOR_SUPPLY_VOLTAGE_V = 6.0f;
+        static constexpr float MOTOR_RATED_VOLTAGE_V = 9.0f;
+        static constexpr float MOTOR_SUPPLY_VOLTAGE_V = 9.0f;
         static constexpr uint8_t DEFAULT_SPEED = 200;   // 預設前進速度 (0 ~ 255)
         static constexpr uint8_t MIN_SPEED     = 60;    // 克服摩擦力的最小啟動速度
         static constexpr uint8_t RATED_MAX_SPEED = static_cast<uint8_t>(
             255.0f * MOTOR_RATED_VOLTAGE_V / MOTOR_SUPPLY_VOLTAGE_V
-        ); // 對應馬達額定電壓的持續 PWM 參考上限 (170)
+        ); // 對應馬達額定電壓的持續 PWM 參考上限 (255)
         static constexpr uint8_t MAX_SPEED = 255;       // 短脈衝轉向時外輪允許的峰值 PWM 上限
         static constexpr float   DEFAULT_TRIM_LEFT  = 1.0f; // 左輪微調修正係數
         static constexpr float   DEFAULT_TRIM_RIGHT = 1.0f; // 右輪微調修正係數
@@ -53,6 +53,9 @@ namespace Config {
     // ==========================================
     struct UltrasonicArrayPins {
         static constexpr uint8_t SENSOR_COUNT = 8;
+        // 實際參與輪詢的感測器數量（取前 N 顆）；
+        // 0: F(0°)  1: FL(-42°)  2: FR(42°)  ...依 SENSOR_ANGLES 順序
+        static constexpr uint8_t ACTIVE_SENSOR_COUNT = 3;
 
         // MCP23017 I2C 設定
         static constexpr uint8_t MCP_I2C_ADDR   = 0x20;   // 預設 I2C 位址 (A0=A1=A2=GND)
@@ -87,11 +90,11 @@ namespace Config {
     // 3. 追蹤與安全防撞距離設定
     // ==========================================
     struct TrackingParams {
-        static constexpr float STOP_DISTANCE_CM     = 5.0f; // 跟車目標距離門檻 (小於此值時往相對方向退開)
-        static constexpr float TARGET_DISTANCE_CM   = 5.0f; // 理想跟隨距離
-        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (x~17 cm 內停止避免抖動)
+        static constexpr float STOP_DISTANCE_CM     = 10.0f; // 跟車目標距離門檻 (小於此值時往相對方向退開)
+        static constexpr float TARGET_DISTANCE_CM   = 10.0f; // 理想跟隨距離
+        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (10~12 cm 內停止避免抖動)
         static constexpr float MAX_TRACK_DISTANCE_CM = 150.0f; // 超出此距離視為丟失目標
-        static constexpr float CLOSE_RETREAT_SPEED_RATIO = 0.9f; // 目標過近時退開的速度比例
+        static constexpr float REVERSE_SPEED_RATIO = 2.0f / 3.0f; // 倒退速度相對於前進速度的比例
     };
 
     // 序列埠鮑率
