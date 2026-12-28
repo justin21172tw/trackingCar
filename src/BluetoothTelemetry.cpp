@@ -1,3 +1,5 @@
+#include <Arduino.h>
+
 #include "BluetoothTelemetry.h"
 
 #include <BLE2902.h>
