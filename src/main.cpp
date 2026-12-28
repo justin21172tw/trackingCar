@@ -13,7 +13,9 @@ MotorController motor(
     Config::MotorPins::PIN_A1A,
     Config::MotorPins::PIN_A1B,
     Config::MotorPins::PIN_B1A,
-    Config::MotorPins::PIN_B1B
+    Config::MotorPins::PIN_B1B,
+    Config::MotorPins::PIN_ENA,
+    Config::MotorPins::PIN_ENB
 );
 UltrasonicArray ultrasonicArray;
 BluetoothTelemetry bluetoothTelemetry;
@@ -34,6 +36,10 @@ void setup() {
     Serial.println("============================================================");
 
     motor.init();
+    motor.setTrim(
+        Config::MotorParams::DEFAULT_TRIM_LEFT,
+        Config::MotorParams::DEFAULT_TRIM_RIGHT
+    );
     motor.stop();
 
     if (!bluetoothTelemetry.begin()) {

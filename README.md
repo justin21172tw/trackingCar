@@ -120,12 +120,14 @@ SDA、SCL 需有上拉電阻至 **3.3 V**；若所用 MCP23017 模組板已內�
 
 | ESP32 GPIO | 方向 | 接到 |
 |---:|---|---|
-| 16 | 輸出 PWM | 馬達驅動器 B1A |
-| 17 | 輸出 PWM | 馬達驅動器 B1B |
-| 18 | 輸出 PWM | 馬達驅動器 A1A |
-| 19 | 輸出 PWM | 馬達驅動器 A1B |
+| 16 | 數位輸出 | L298N IN3（右輪方向） |
+| 17 | 數位輸出 | L298N IN4（右輪方向） |
+| 18 | 數位輸出 | L298N IN1（左輪方向） |
+| 19 | 數位輸出 | L298N IN2（左輪方向） |
 | 21 | 雙向 I2C 資料 | MCP23017 SDA（封裝腳 13） |
 | 22 | 輸出 I2C 時鐘 | MCP23017 SCL（封裝腳 12） |
+| 23 | 輸出 PWM | L298N ENA（左輪速度） |
+| 25 | 輸出 PWM | L298N ENB（右輪速度） |
 | 26 | 輸入 Echo | F 感測器 ECHO（分壓後） |
 | 27 | 輸入 Echo | FL 感測器 ECHO（分壓後） |
 | 32 | 輸入 Echo | FR 感測器 ECHO（分壓後） |
@@ -135,20 +137,45 @@ SDA、SCL 需有上拉電阻至 **3.3 V**；若所用 MCP23017 模組板已內�
 | 36 | 輸入 Echo | RL 感測器 ECHO（分壓後） |
 | 39 | 輸入 Echo | RR 感測器 ECHO（分壓後） |
 
-## 馬達驅動器接線
+## L298N 馬達驅動器接線
 
-Motor A 預設為左輪，Motor B 預設為右輪。以下是 ESP32 到雙 H 橋驅動器的控制線。GPIO 16/17 的設定適用於未將這兩腳保留給 PSRAM 的 ESP32 開發板；若使用 ESP32-WROVER，請先確認模組是否使用 GPIO 16/17 作為 PSRAM。
+Motor A 是左輪，Motor B 是右輪。IN1–IN4 設定方向，ENA/ENB 輸出 PWM 調速；請拆除 L298N 模組上的 **ENA、ENB 跳線帽**，再把 ENA/ENB 分別接到 ESP32 GPIO 23/25。不要把 PWM 接在 IN 腳上。
 
-| ESP32 GPIO | 馬達驅動器控制輸入 | 控制對象 |
+| ESP32 GPIO | L298N 接點 | 用途 |
 |---:|---|---|
-| 18 | A1A | 左輪 Motor A 輸入 A |
-| 19 | A1B | 左輪 Motor A 輸入 B |
-| 16 | B1A | 右輪 Motor B 輸入 A |
-| 17 | B1B | 右輪 Motor B 輸入 B |
+| 18 | IN1 | 左輪 Motor A 方向輸入 1 |
+| 19 | IN2 | 左輪 Motor A 方向輸入 2 |
+| 23 | ENA | 左輪 Motor A PWM 啟用／速度 |
+| 16 | IN3 | 右輪 Motor B 方向輸入 1 |
+| 17 | IN4 | 右輪 Motor B 方向輸入 2 |
+| 25 | ENB | 右輪 Motor B PWM 啟用／速度 |
 
-馬達接到驅動器的 A、B 馬達輸出端；馬達電源接驅動器規格允許的外部電源，不要由 ESP32 3V3 腳供電。馬達電源負極、驅動器 GND、ESP32 GND 必須相連。L9110S、HG7881 等模組的端子標示可能不同，請依模組上的 A/B 輸入與馬達輸出標籤確認。
+| L298N 接點 | 連接位置 |
+|---|---|
+| OUT1、OUT2 | 左輪直流馬達兩端 |
+| OUT3、OUT4 | 右輪直流馬達兩端 |
+| Vs / 12V / Motor Power | 12 V 電池正極（依模組標示及電池實際電壓確認額定範圍） |
+| GND | 電池負極、ESP32 GND、感測器系統 GND 共地 |
 
-目前馬達額定電壓設為 6 V、驅動器供電設為 9 V，`Config::MotorParams::RATED_MAX_SPEED` 依兩者比例算得持續運轉參考上限約 `255 × 6 / 9 = 170`（用於直行 `136` 與原地回轉 `170`）；為了在 1 kg 車重與 180 ms 短脈衝下提供足夠的外輪轉向扭力，`MAX_SPEED` 設為 `255`，讓斜方向差速轉彎時外側輪可輸出至 `255`、內側輪維持 `114`（高於負載啟動門檻）。這是 PWM 占空比控制，並非穩壓器：馬達仍會在 PWM 導通期間承受驅動器電源電壓；若需要硬體上確保馬達端電壓不超過 6 V，應使用降壓電源或合適的馬達電源，而不要只依賴軟體限速。
+12 V 電池只供應 L298N 馬達電源端，**不可接到 ESP32 3V3/5V**。L298N 模組的 5V 邏輯電源與 `5V-EN` 跳線因板型而異，依模組說明接妥；不要讓 USB 供電的 ESP32 同時被模組 5V 輸出反向供電。L298N 有輸出壓降且會發熱，確認馬達堵轉電流、模組散熱及電池最高電壓符合硬體規格。初次測試請架高車輪並使用限流電源或留意電流與溫升。
+
+### 馬達與控制參數
+
+`include/Config.h` 是馬達腳位、供電假設與追蹤距離的設定來源；目前保留設定中的 **6 V 馬達**假設，並依使用者提供的 **12 V 電池**計算 PWM 上限。若馬達銘牌不是 6 V，請先修改 `MOTOR_RATED_VOLTAGE_V`；`MOTOR_SUPPLY_VOLTAGE_V` 應填入電池最高實際電壓，而非只看標稱值。
+
+| 設定 | 目前值 | 意義 |
+|---|---:|---|
+| `MOTOR_RATED_VOLTAGE_V` | 6 V | 馬達額定電壓（依目前程式設定） |
+| `MOTOR_SUPPLY_VOLTAGE_V` | 12 V | 電池供給 L298N 的電壓 |
+| `RATED_MAX_SPEED` / `MAX_SPEED` | 127 / 127 | 以 `255 × 馬達額定電壓 ÷ 電源電壓` 計算並截斷；PWM 範圍為 0–255，所有命令受此上限限制 |
+| `DEFAULT_SPEED` | 200 | 直行速度請求，實際輸出仍受 `MAX_SPEED` 限制 |
+| `MIN_SPEED` | 60 | 啟動門檻參考值；目前程式不會自動把低速命令抬高 |
+| `DEFAULT_TRIM_LEFT/RIGHT` | 1.0 / 1.0 | 左右輪修偏係數，由 `setup()` 套用 |
+| `TARGET_DISTANCE_CM` | 5 cm | 近於此距離且已對正時沿對正軸退開 |
+| `TARGET_DEADBAND_CM` | 2 cm | 距離 5–7 cm 時停止 |
+| `MAX_TRACK_DISTANCE_CM` | 150 cm | 更遠的有效回波不作為追蹤目標 |
+
+PWM 上限的電壓比例計算**不把 L298N 的壓降算進去**，避免依賴隨電流與溫度變動的壓降；實際速度和扭力可能因此低於舊驅動板，需在架空車輪及實車測試後調整。PWM 不是穩壓器：馬達仍會在 PWM 導通期間收到接近電池電壓的脈衝，若必須硬體保證馬達不超過額定電壓，應在馬達電源路徑使用適當降壓電源。若使用更高充電電壓的電池，先把供電參數改為最高實測值再測試。
 
 ## 基礎跟隨模式與 Monitor 訊息
 
@@ -159,10 +186,10 @@ Motor A 預設為左輪，Motor B 預設為右輪。以下是 ESP32 到雙 H 橋
 | 目標方位 | 偏差（前/後端對目標夾角） | 動作 |
 |---|---|---|
 | 任意方位 | ≥ 40°（`ALIGN_THRESHOLD_DEG`） | 原地旋轉對正（車頭對正同向旋轉；車尾對正反向旋轉） |
-| 前半圓（\|angle\| ≤ 90°），偏差 < 40° | — | 車頭朝目標前進，差速微調 |
-| 後半圓（\|angle\| > 90°），偏差 < 40° | — | 車尾朝目標後退，差速微調 |
+| 前半圓（\|angle\| ≤ 90°），偏差 < 40° | — | 車頭朝目標前進；偏左／右時外輪維持較快、內輪降速，形成斜向差速行駛 |
+| 後半圓（\|angle\| > 90°），偏差 < 40° | — | 車尾朝目標後退；依目標左右方位差速修正 |
 
-跟車距離設為 15 cm，目標距離在 15～17 cm 內停止；小於 15 cm 且已對正時沿對正軸退開（車頭朝目標則後退，車尾朝目標則前進）；若尚未對正則優先旋轉對正再退開。固定物（包含牆面或木板）也可能被當成目標；沒有有效目標時停止。初次上電請架高車輪並留意馬達動作。
+依目前 `Config.h` 設定，目標距離小於 5 cm 時，未對正先原地旋轉對正，已對正則沿對正軸退開（車頭朝目標則後退，車尾朝目標則前進）；距離 5～7 cm 停止；距離大於 7 cm 時進入追蹤。固定物（包含牆面或木板）也可能被當成目標；沒有有效目標時停止。初次上電請架高車輪並留意馬達動作。
 
 對正門檻 `ALIGN_THRESHOLD_DEG`（預設 40°）可在 `src/TargetFollower.cpp` 頂部調整，建議範圍 20°～45°：值越小對正越嚴格、旋轉機會越多；值越大越快切換行駛、接近角度略寬。
 
@@ -172,7 +199,7 @@ Monitor 鮑率為 `115200`，訊息以易讀的英文狀態、方向、接線、
 ULTRASONIC TARGET FOLLOWER: READY
 Sensors: 8 | Poll order: F -> FL -> FR -> LE -> RI -> R -> RL -> RR
 MCP23017: I2C 0x20 | SDA: GPIO 21 | SCL: GPIO 22
-Minimum trigger interval: 60 ms | Motor: TARGET FOLLOWING ENABLED | Wall filtering: PAUSED (fixed objects may be targets)
+Minimum trigger interval: 50 ms | Motor: TARGET FOLLOWING ENABLED | Wall filtering: PAUSED (fixed objects may be targets)
 
 --- Scan #1 started at 1234 ms | Order: F -> FL -> FR -> LE -> RI -> R -> RL -> RR ---
 [1/8] F: Measuring...
@@ -181,7 +208,7 @@ Minimum trigger interval: 60 ms | Motor: TARGET FOLLOWING ENABLED | Wall filteri
 --- Scan #1 complete | Valid: 7/8 | No valid reading: 1/8 | Duration: 480 ms | Follow state: following | Wall filtering: PAUSED | Target: S0 at 42.3 cm, 0.0 deg ---
 ```
 
-每顆感測器都會列出方向、MCP23017 Trig 腳位、ESP32 Echo GPIO 和量測狀態；有效時顯示距離，無效時說明可能原因。每輪結束會列出有效數量、無效數量和耗時。相鄰 Trig 脈衝至少間隔 60 ms。
+每顆感測器都會列出方向、MCP23017 Trig 腳位、ESP32 Echo GPIO 和量測狀態；有效時顯示距離，無效時說明可能原因。每輪結束會列出有效數量、無效數量和耗時。相鄰 Trig 脈衝至少間隔 50 ms。
 
 若 MCP23017 初始化失敗，Monitor 會每 2 秒重複顯示目前 I2C 位址、SDA/SCL GPIO 和檢查建議；即使 Monitor 比開機晚開啟，也能看到目前狀態。
 
@@ -197,7 +224,7 @@ Minimum trigger interval: 60 ms | Motor: TARGET FOLLOWING ENABLED | Wall filteri
 
 完整訊息每輪都會帶有 S0～S7 八筆資料。`distance_cm` 單位為公分；有效讀值時 `status` 為 `valid` 且 `reason` 為 `null`，未收到 Echo 時為 `timeout`，超出設定量程時為 `invalid` 並以 `reason: "out_of_range"` 說明。`logic` 會回報跟隨狀態、最近目標感測器、方位角與距離；未找到目標時目標欄位為 `null`。前綴、schema 版本及欄位順序固定，資料值則隨每輪量測更新。
 
-量測核心新增 `measureDetailed()` 供遙測區分逾時與超出量程；既有 `measureDistance()` 的有效距離／`-1.0f` 回傳行為維持不變。每輪仍依序測量 8 顆感測器，並維持相鄰觸發至少 60 ms；標準化資料在完整掃描後一次輸出，不額外延遲感測輪詢。
+量測核心新增 `measureDetailed()` 供遙測區分逾時與超出量程；既有 `measureDistance()` 的有效距離／`-1.0f` 回傳行為維持不變。每輪仍依序測量 8 顆感測器，並維持相鄰觸發至少 50 ms；標準化資料在完整掃描後一次輸出，不額外延遲感測輪詢。
 
 ### 開啟網頁
 

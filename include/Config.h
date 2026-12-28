@@ -14,32 +14,30 @@
 namespace Config {
 
     // ==========================================
-    // 1. 馬達驅動腳位設定 (4線式 H橋控制: A1A, A1B, B1A, B1B)
+    // 1. L298N 馬達驅動器腳位與速度參數
     // ==========================================
-    // 適用於 L9110S / HG7881 等 4 接口馬達驅動模組
-    // Motor A 預設作為左輪，Motor B 預設作為右輪 (若車體配置相反可於此對調腳位或在程式中設定翻轉)
+    // Motor A 為左輪 (IN1/IN2/ENA)，Motor B 為右輪 (IN3/IN4/ENB)。
     struct MotorPins {
-        // 馬達 A (Motor A - 左馬達)
-        static constexpr int8_t PIN_A1A = 18; // 控制腳 A-1A (PWM)
-        static constexpr int8_t PIN_A1B = 19; // 控制腳 A-1B (PWM)
-
-        // 馬達 B (Motor B - 右馬達)
-        static constexpr int8_t PIN_B1A = 16; // 控制腳 B-1A (PWM)
-        static constexpr int8_t PIN_B1B = 17; // 控制腳 B-1B (PWM)
+        static constexpr int8_t PIN_A1A = 18; // L298N IN1，左輪方向
+        static constexpr int8_t PIN_A1B = 19; // L298N IN2，左輪方向
+        static constexpr int8_t PIN_B1A = 16; // L298N IN3，右輪方向
+        static constexpr int8_t PIN_B1B = 17; // L298N IN4，右輪方向
+        static constexpr int8_t PIN_ENA  = 23; // L298N ENA，左輪 PWM
+        static constexpr int8_t PIN_ENB  = 25; // L298N ENB，右輪 PWM
     };
 
-    // 馬達運作參數
     struct MotorParams {
-        static constexpr float MOTOR_RATED_VOLTAGE_V = 6.0f;
-        static constexpr float MOTOR_SUPPLY_VOLTAGE_V = 6.0f;
-        static constexpr uint8_t DEFAULT_SPEED = 200;   // 預設前進速度 (0 ~ 255)
-        static constexpr uint8_t MIN_SPEED     = 60;    // 克服摩擦力的最小啟動速度
+        static constexpr float MOTOR_RATED_VOLTAGE_V = 6.0f; // 依目前設定假設馬達額定 6 V
+        static constexpr float MOTOR_SUPPLY_VOLTAGE_V = 12.0f; // 電池供給 L298N 的電壓；應填入最高實際電壓
+
         static constexpr uint8_t RATED_MAX_SPEED = static_cast<uint8_t>(
             255.0f * MOTOR_RATED_VOLTAGE_V / MOTOR_SUPPLY_VOLTAGE_V
-        ); // 對應馬達額定電壓的持續 PWM 參考上限 (170)
-        static constexpr uint8_t MAX_SPEED = 255;       // 短脈衝轉向時外輪允許的峰值 PWM 上限
-        static constexpr float   DEFAULT_TRIM_LEFT  = 1.0f; // 左輪微調修正係數
-        static constexpr float   DEFAULT_TRIM_RIGHT = 1.0f; // 右輪微調修正係數
+        ); // 忽略 L298N 壓降的保守 PWM 上限；6 V 馬達 / 12 V 電源約為 127
+        static constexpr uint8_t MAX_SPEED = RATED_MAX_SPEED; // 所有馬達命令上限，包含短脈衝轉向
+        static constexpr uint8_t DEFAULT_SPEED = 200; // 直行命令；實際輸出仍受 MAX_SPEED 限制
+        static constexpr uint8_t MIN_SPEED = 60; // 啟動門檻參考值；目前控制器不自動套用最低速度
+        static constexpr float DEFAULT_TRIM_LEFT = 1.0f; // 左輪修偏係數，由 setup 套用
+        static constexpr float DEFAULT_TRIM_RIGHT = 1.0f; // 右輪修偏係數，由 setup 套用
     };
 
     struct BluetoothParams {
@@ -87,11 +85,10 @@ namespace Config {
     // 3. 追蹤與安全防撞距離設定
     // ==========================================
     struct TrackingParams {
-        static constexpr float STOP_DISTANCE_CM     = 5.0f; // 跟車目標距離門檻 (小於此值時往相對方向退開)
-        static constexpr float TARGET_DISTANCE_CM   = 5.0f; // 理想跟隨距離
-        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (x~17 cm 內停止避免抖動)
-        static constexpr float MAX_TRACK_DISTANCE_CM = 150.0f; // 超出此距離視為丟失目標
-        static constexpr float CLOSE_RETREAT_SPEED_RATIO = 0.9f; // 目標過近時退開的速度比例
+        static constexpr float TARGET_DISTANCE_CM = 5.0f; // 小於此距離退開；大於此距離才追近
+        static constexpr float TARGET_DEADBAND_CM = 2.0f; // 目標距離到 5–7 cm 時停止
+        static constexpr float MAX_TRACK_DISTANCE_CM = 150.0f; // 超出此距離不納入目標
+        static constexpr float CLOSE_RETREAT_SPEED_RATIO = 0.9f; // 過近且已對正時的退開速度比例
     };
 
     // 序列埠鮑率

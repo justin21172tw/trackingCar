@@ -4,23 +4,30 @@
 
 /**
  * @file MotorController.h
- * @brief 模組一：雙通道 H 橋馬達控制器 (Motor A & Motor B)
- * 
- * 適用於具備 A1A, A1B, B1A, B1B 四接口之直流馬達驅動模組 (如 L9110S / HG7881 等)。
- * - Motor A 控制接口：A1A, A1B
- * - Motor B 控制接口：B1A, B1B
+ * @brief 雙通道 L298N 馬達控制器 (Motor A & Motor B)
+ *
+ * IN 腳控制方向，ENA/ENB 腳以 PWM 控制速度。
  */
 
 class MotorController {
 public:
     /**
      * @brief 建構子
-     * @param pinA1A 馬達 A 控制腳位 A1A
-     * @param pinA1B 馬達 A 控制腳位 A1B
-     * @param pinB1A 馬達 B 控制腳位 B1A
-     * @param pinB1B 馬達 B 控制腳位 B1B
+     * @param pinA1A 馬達 A 方向輸入 1
+     * @param pinA1B 馬達 A 方向輸入 2
+     * @param pinB1A 馬達 B 方向輸入 1
+     * @param pinB1B 馬達 B 方向輸入 2
+     * @param pinEnableA 馬達 A PWM 啟用腳 ENA
+     * @param pinEnableB 馬達 B PWM 啟用腳 ENB
      */
-    MotorController(int8_t pinA1A, int8_t pinA1B, int8_t pinB1A, int8_t pinB1B);
+    MotorController(
+        int8_t pinA1A,
+        int8_t pinA1B,
+        int8_t pinB1A,
+        int8_t pinB1B,
+        int8_t pinEnableA,
+        int8_t pinEnableB
+    );
 
     /**
      * @brief 初始化馬達 GPIO 腳位並預設停止
@@ -101,12 +108,12 @@ public:
     void spinRight(uint8_t speed);
 
     /**
-     * @brief 自然滑行停止 (四個接口皆輸出 LOW，解除動力)
+     * @brief 自然滑行停止 (ENA/ENB 關閉，馬達輸出為高阻抗)
      */
     void stop();
 
     /**
-     * @brief 主動緊急煞車 (四個接口皆輸出 HIGH，短路制動)
+     * @brief 主動煞車 (啟用 ENA/ENB 並將每組方向輸入設為 HIGH)
      */
     void brake();
 
@@ -129,6 +136,8 @@ private:
     int8_t _pinA1B;
     int8_t _pinB1A;
     int8_t _pinB1B;
+    int8_t _pinEnableA;
+    int8_t _pinEnableB;
 
     float _trimA;
     float _trimB;

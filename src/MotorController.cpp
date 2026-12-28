@@ -1,9 +1,17 @@
 #include "MotorController.h"
 #include "Config.h"
 
-MotorController::MotorController(int8_t pinA1A, int8_t pinA1B, int8_t pinB1A, int8_t pinB1B)
+MotorController::MotorController(
+    int8_t pinA1A,
+    int8_t pinA1B,
+    int8_t pinB1A,
+    int8_t pinB1B,
+    int8_t pinEnableA,
+    int8_t pinEnableB
+)
     : _pinA1A(pinA1A), _pinA1B(pinA1B),
       _pinB1A(pinB1A), _pinB1B(pinB1B),
+      _pinEnableA(pinEnableA), _pinEnableB(pinEnableB),
       _trimA(1.0f), _trimB(1.0f),
       _invertA(false), _invertB(false),
       _currentSpeedA(0), _currentSpeedB(0) {
@@ -13,14 +21,18 @@ void MotorController::init() {
     // 初始化 Motor A 接口
     pinMode(_pinA1A, OUTPUT);
     pinMode(_pinA1B, OUTPUT);
+    pinMode(_pinEnableA, OUTPUT);
     digitalWrite(_pinA1A, LOW);
     digitalWrite(_pinA1B, LOW);
+    analogWrite(_pinEnableA, 0);
 
     // 初始化 Motor B 接口
     pinMode(_pinB1A, OUTPUT);
     pinMode(_pinB1B, OUTPUT);
+    pinMode(_pinEnableB, OUTPUT);
     digitalWrite(_pinB1A, LOW);
     digitalWrite(_pinB1B, LOW);
+    analogWrite(_pinEnableB, 0);
 
     stop();
 }
@@ -46,19 +58,10 @@ void MotorController::setMotorA(int speed) {
         static_cast<int>(Config::MotorParams::MAX_SPEED)
     );
 
-    if (speed > 0) {
-        // Motor A 正轉: A1A 輸出 PWM, A1B 保持 LOW
-        analogWrite(_pinA1A, magnitude);
-        analogWrite(_pinA1B, 0);
-    } else if (speed < 0) {
-        // Motor A 反轉: A1A 保持 LOW, A1B 輸出 PWM
-        analogWrite(_pinA1A, 0);
-        analogWrite(_pinA1B, magnitude);
-    } else {
-        // Motor A 停止: 兩端皆 LOW
-        analogWrite(_pinA1A, 0);
-        analogWrite(_pinA1B, 0);
-    }
+    analogWrite(_pinEnableA, 0);
+    digitalWrite(_pinA1A, speed > 0 ? HIGH : LOW);
+    digitalWrite(_pinA1B, speed < 0 ? HIGH : LOW);
+    analogWrite(_pinEnableA, magnitude);
 }
 
 void MotorController::setMotorB(int speed) {
@@ -72,19 +75,10 @@ void MotorController::setMotorB(int speed) {
         static_cast<int>(Config::MotorParams::MAX_SPEED)
     );
 
-    if (speed > 0) {
-        // Motor B 正轉: B1A 輸出 PWM, B1B 保持 LOW
-        analogWrite(_pinB1A, magnitude);
-        analogWrite(_pinB1B, 0);
-    } else if (speed < 0) {
-        // Motor B 反轉: B1A 保持 LOW, B1B 輸出 PWM
-        analogWrite(_pinB1A, 0);
-        analogWrite(_pinB1B, magnitude);
-    } else {
-        // Motor B 停止: 兩端皆 LOW
-        analogWrite(_pinB1A, 0);
-        analogWrite(_pinB1B, 0);
-    }
+    analogWrite(_pinEnableB, 0);
+    digitalWrite(_pinB1A, speed > 0 ? HIGH : LOW);
+    digitalWrite(_pinB1B, speed < 0 ? HIGH : LOW);
+    analogWrite(_pinEnableB, magnitude);
 }
 
 void MotorController::drive(int speedA, int speedB) {
@@ -163,9 +157,11 @@ void MotorController::brake() {
     _currentSpeedA = 0;
     _currentSpeedB = 0;
 
-    // 主動煞車 (兩接口皆為 HIGH 達成電氣短路制動)
-    analogWrite(_pinA1A, 255);
-    analogWrite(_pinA1B, 255);
-    analogWrite(_pinB1A, 255);
-    analogWrite(_pinB1B, 255);
+    // L298N 同一通道兩個方向輸入皆為 HIGH 時短路制動。
+    digitalWrite(_pinA1A, HIGH);
+    digitalWrite(_pinA1B, HIGH);
+    digitalWrite(_pinB1A, HIGH);
+    digitalWrite(_pinB1B, HIGH);
+    analogWrite(_pinEnableA, 255);
+    analogWrite(_pinEnableB, 255);
 }
