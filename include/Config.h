@@ -90,10 +90,11 @@ namespace Config {
     // 3. 追蹤與安全防撞距離設定
     // ==========================================
     struct TrackingParams {
-        static constexpr float STOP_DISTANCE_CM     = 10.0f; // 跟車目標距離門檻 (小於此值時往相對方向退開)
-        static constexpr float TARGET_DISTANCE_CM   = 10.0f; // 理想跟隨距離
-        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (10~12 cm 內停止避免抖動)
+        static constexpr float STOP_DISTANCE_CM     = 15.0f; // 跟車目標距離門檻 (小於此值時往相對方向退開)
+        static constexpr float TARGET_DISTANCE_CM   = 15.0f; // 理想跟隨距離
+        static constexpr float TARGET_DEADBAND_CM   = 2.0f;  // 跟車距離緩衝帶 (15~17 cm 內停止避免抖動)
         static constexpr float MAX_TRACK_DISTANCE_CM = 150.0f; // 超出此距離視為丟失目標
+        static constexpr float SEARCH_DISTANCE_EXTENSION_CM = 50.0f;
         static constexpr float REVERSE_SPEED_RATIO = 3.0f / 4.0f; // 倒退速度相對於前進速度的比例
         static constexpr uint32_t NO_TARGET_SEARCH_DELAY_MS = 2000;
     };

@@ -10,7 +10,7 @@ namespace {
 constexpr float ALIGN_THRESHOLD_DEG = 40.0f;
 
 constexpr float MAX_DRIVE_TURN_ANGLE_DEG = 100.0f;
-constexpr float TURN_ANGLE_GAIN = 1.38f;
+constexpr float TURN_ANGLE_GAIN = 1.173f;
 constexpr float MIN_INNER_WHEEL_RATIO = 0.42f;
 constexpr uint8_t SPIN_SPEED = static_cast<uint8_t>(
     Config::MotorParams::RATED_MAX_SPEED * 0.7f
@@ -41,6 +41,7 @@ TargetFollower::TargetFollower(MotorController& motor)
       _pulseDurationMs(0),
       _noTargetStartMs(0),
       _noTargetTimerActive(false),
+      _extendedRangeActive(false),
       _pulseActive(false) {
 }
 
@@ -50,10 +51,22 @@ void TargetFollower::startPulse(uint32_t durationMs) {
     _pulseActive = true;
 }
 
+float TargetFollower::getTargetDetectionRangeCm() const {
+    const bool searchDelayElapsed =
+        _noTargetTimerActive &&
+        millis() - _noTargetStartMs >=
+            Config::TrackingParams::NO_TARGET_SEARCH_DELAY_MS;
+    return (_extendedRangeActive || searchDelayElapsed)
+        ? Config::TrackingParams::MAX_TRACK_DISTANCE_CM +
+              Config::TrackingParams::SEARCH_DISTANCE_EXTENSION_CM
+        : Config::TrackingParams::MAX_TRACK_DISTANCE_CM;
+}
+
 TargetFollower::State TargetFollower::update(
     const TargetSelector::Target& target
 ) {
     if (!target.found) {
+        _extendedRangeActive = false;
         const uint32_t now = millis();
         if (!_noTargetTimerActive) {
             _noTargetStartMs = now;
@@ -73,6 +86,8 @@ TargetFollower::State TargetFollower::update(
     }
 
     _noTargetTimerActive = false;
+    _extendedRangeActive =
+        target.distanceCm > Config::TrackingParams::MAX_TRACK_DISTANCE_CM;
     const float angleMagnitude = fabsf(target.directionDeg);
 
     // ── 決定以車頭或車尾朝向目標 ────────────────────────────────────

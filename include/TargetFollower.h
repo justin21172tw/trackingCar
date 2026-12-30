@@ -17,6 +17,7 @@ public:
 
     State update(const TargetSelector::Target& target);
     void maintainPulse();
+    float getTargetDetectionRangeCm() const;
     static const char* stateName(State state);
 
 private:
@@ -27,5 +28,6 @@ private:
     uint32_t _pulseDurationMs;
     uint32_t _noTargetStartMs;
     bool _noTargetTimerActive;
+    bool _extendedRangeActive;
     bool _pulseActive;
 };

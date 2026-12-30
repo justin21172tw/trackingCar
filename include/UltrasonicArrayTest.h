@@ -144,7 +144,11 @@ inline void runPollingCycle(
 
     const uint32_t scanDurationMs = millis() - scanStartMs;
     const TargetSelector::Target target =
-        targetSelector.update(telemetrySensors, activeSensors);
+        targetSelector.update(
+            telemetrySensors,
+            activeSensors,
+            targetFollower.getTargetDetectionRangeCm()
+        );
     const TargetFollower::State followerState = targetFollower.update(target);
 
     Serial.printf(

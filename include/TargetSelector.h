@@ -17,6 +17,7 @@ public:
 
     Target update(
         const StandardizedTelemetry::Sensor* sensors,
-        uint8_t sensorCount
+        uint8_t sensorCount,
+        float maxDistanceCm = Config::TrackingParams::MAX_TRACK_DISTANCE_CM
     );
 };
