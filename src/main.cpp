@@ -10,10 +10,12 @@
 namespace {
 
 MotorController motor(
-    Config::MotorPins::PIN_A1A,
-    Config::MotorPins::PIN_A1B,
-    Config::MotorPins::PIN_B1A,
-    Config::MotorPins::PIN_B1B
+    Config::MotorPins::PIN_LEFT_IN1,
+    Config::MotorPins::PIN_LEFT_IN2,
+    Config::MotorPins::PIN_RIGHT_IN3,
+    Config::MotorPins::PIN_RIGHT_IN4,
+    Config::MotorPins::PIN_ENA,
+    Config::MotorPins::PIN_ENB
 );
 UltrasonicArray ultrasonicArray;
 BluetoothTelemetry bluetoothTelemetry;

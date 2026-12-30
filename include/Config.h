@@ -14,18 +14,17 @@
 namespace Config {
 
     // ==========================================
-    // 1. 馬達驅動腳位設定 (4線式 H橋控制: A1A, A1B, B1A, B1B)
+    // 1. L298N 馬達驅動器腳位設定
     // ==========================================
-    // 適用於 L9110S / HG7881 等 4 接口馬達驅動模組
-    // Motor A 預設作為左輪，Motor B 預設作為右輪 (若車體配置相反可於此對調腳位或在程式中設定翻轉)
+    // Motor A 為左輪 (IN1/IN2/ENA)，Motor B 為右輪 (IN3/IN4/ENB)。
     struct MotorPins {
-        // 馬達 A (Motor A - 左馬達)
-        static constexpr int8_t PIN_A1A = 18; // 控制腳 A-1A (PWM)
-        static constexpr int8_t PIN_A1B = 19; // 控制腳 A-1B (PWM)
+        static constexpr int8_t PIN_LEFT_IN1 = 18;
+        static constexpr int8_t PIN_LEFT_IN2 = 19;
+        static constexpr int8_t PIN_ENA = 23;
 
-        // 馬達 B (Motor B - 右馬達)
-        static constexpr int8_t PIN_B1A = 16; // 控制腳 B-1A (PWM)
-        static constexpr int8_t PIN_B1B = 17; // 控制腳 B-1B (PWM)
+        static constexpr int8_t PIN_RIGHT_IN3 = 16;
+        static constexpr int8_t PIN_RIGHT_IN4 = 17;
+        static constexpr int8_t PIN_ENB = 25;
     };
 
     // 馬達運作參數
